@@ -1,0 +1,120 @@
+<!-- file: index.html -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedCore // Roblox UI Code Generator</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'JetBrains Mono', monospace; background-color: #090d16; color: #f3f4f6; }
+        .cyber-border { border: 1px solid rgba(239, 68, 68, 0.3); box-shadow: 0 0 15px rgba(239, 68, 68, 0.05); }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 flex flex-col justify-between">
+
+    <header class="max-w-4xl mx-auto w-full border-b border-red-900/40 pb-4 mb-6 flex justify-between items-center">
+        <div>
+            <h1 class="text-xl md:text-2xl font-bold text-red-500 tracking-wider">REDCORE // ROBLOX UI GEN</h1>
+            <p class="text-xs text-gray-400">Generator Kode Luau Instan untuk Roblox Studio</p>
+        </div>
+        <span class="text-xs bg-red-950 text-red-400 border border-red-800 px-3 py-1 rounded">Web-to-Studio</span>
+    </header>
+
+    <main class="max-w-4xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <!-- Form Konfigurasi UI -->
+        <div class="cyber-border rounded-xl p-5 bg-gray-900/60 backdrop-blur-md space-y-4">
+            <h2 class="text-sm font-bold text-red-400 uppercase tracking-wide border-b border-gray-800 pb-2">Properti Elemen UI</h2>
+            
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Tipe Elemen</label>
+                <select id="ui-type" class="w-full bg-black/60 border border-gray-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                    <option value="Frame">Frame</option>
+                    <option value="TextButton">TextButton</option>
+                    <option value="TextLabel">TextLabel</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Nama Instance</label>
+                <input type="text" id="ui-name" value="MainFrame" class="w-full bg-black/60 border border-gray-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Lebar (Offset)</label>
+                    <input type="number" id="ui-w" value="300" class="w-full bg-black/60 border border-gray-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Tinggi (Offset)</label>
+                    <input type="number" id="ui-h" value="200" class="w-full bg-black/60 border border-gray-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                </div>
+            </div>
+
+            <div id="text-prop-group">
+                <label class="block text-xs text-gray-400 mb-1">Teks Konten</label>
+                <input type="text" id="ui-text" value="RedCore Interface" class="w-full bg-black/60 border border-gray-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+            </div>
+
+            <button onclick="generateLuau()" class="w-full bg-red-600 hover:bg-red-700 text-white text-xs py-2.5 rounded font-bold transition">GENERATE KODE LUAU</button>
+        </div>
+
+        <!-- Output Kode Luau -->
+        <div class="cyber-border rounded-xl p-5 bg-gray-900/60 backdrop-blur-md flex flex-col">
+            <div class="flex justify-between items-center border-b border-gray-800 pb-2 mb-3">
+                <span class="text-xs font-bold text-cyan-400">HASIL KODE LUAU (LocalScript)</span>
+                <button onclick="copyCode()" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 px-2.5 py-1 rounded transition">Salin</button>
+            </div>
+            <pre id="code-output" class="flex-1 bg-black/80 p-3 rounded text-[11px] text-green-400 overflow-x-auto font-mono select-all">-- Klik 'Generate Kode Luau' di sebelah kiri</pre>
+        </div>
+    </main>
+
+    <footer class="max-w-4xl mx-auto w-full text-center text-xs text-gray-600 border-t border-gray-900 pt-4">
+        RedCore Enterprise Runtime — Roblox Studio Integration Tool
+    </footer>
+
+    <script>
+        function generateLuau() {
+            const type = document.getElementById('ui-type').value;
+            const name = document.getElementById('ui-name').value || 'UIElement';
+            const w = document.getElementById('ui-w').value || '200';
+            const h = document.getElementById('ui-h').value || '100';
+            const text = document.getElementById('ui-text').value || '';
+
+            let code = `-- Jenis Script: LocalScript\n-- Lokasi: StarterPlayer > StarterPlayerScripts atau StarterGui\n\n`;
+            code += `local Players = game:GetService("Players")\n`;
+            code += `local player = Players.LocalPlayer\n`;
+            code += `local playerGui = player:WaitForChild("PlayerGui")\n\n`;
+            code += `local screenGui = Instance.new("ScreenGui")\n`;
+            code += `screenGui.Name = "RedCoreGeneratedGui"\n`;
+            code += `screenGui.ResetOnSpawn = false\n\n`;
+            code += `local ${name.toLowerCase()} = Instance.new("${type}")\n`;
+            code += `${name.toLowerCase()}.Name = "${name}"\n`;
+            code += `${name.toLowerCase()}.Size = UDim2.new(0, ${w}, 0, ${h})\n`;
+            code += `${name.toLowerCase()}.Position = UDim2.new(0.5, -${w/2}, 0.5, -${h/2})\n`;
+            code += `${name.toLowerCase()}.BackgroundColor3 = Color3.fromRGB(20, 20, 30)\n`;
+            code += `${name.toLowerCase()}.BorderSizePixel = 0\n`;
+
+            if (type !== 'Frame') {
+                code += `${name.toLowerCase()}.Text = "${text}"\n`;
+                code += `${name.toLowerCase()}.TextColor3 = Color3.fromRGB(255, 255, 255)\n`;
+                code += `${name.toLowerCase()}.TextSize = 16\n`;
+                code += `${name.toLowerCase()}.Font = Enum.Font.GothamBold\n`;
+            }
+
+            code += `\n-- Atur Parent paling akhir sesuai praktik terbaik Luau\n`;
+            code += `${name.toLowerCase()}.Parent = screenGui\n`;
+            code += `screenGui.Parent = playerGui\n`;
+
+            document.getElementById('code-output').innerText = code;
+        }
+
+        function copyCode() {
+            const text = document.getElementById('code-output').innerText;
+            navigator.clipboard.writeText(text);
+            alert('Kode Luau berhasil disalin ke clipboard!');
+        }
+    </script>
+</body>
+</html>
