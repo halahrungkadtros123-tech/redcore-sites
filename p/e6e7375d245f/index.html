@@ -1,0 +1,133 @@
+<!-- file: index.html -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedCore Cyber Command Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'JetBrains Mono', monospace; background-color: #030712; color: #f3f4f6; }
+        .glow-red { text-shadow: 0 0 12px rgba(239, 68, 68, 0.6); }
+        .glow-cyan { text-shadow: 0 0 12px rgba(6, 182, 212, 0.6); }
+        .cyber-border { border: 1px solid rgba(239, 68, 68, 0.3); box-shadow: 0 0 15px rgba(239, 68, 68, 0.1); }
+        .terminal-bg { background: rgba(5, 5, 10, 0.95); }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 md:p-8">
+
+    <!-- Header -->
+    <header class="w-full max-w-4xl mx-auto flex flex-col sm:flex-row justify-between items-center border-b border-red-900/50 pb-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-red-500 glow-red tracking-wider">REDCORE // COMMAND</h1>
+            <p class="text-xs text-gray-400">Hanterx Team White Start Nexus — Enterprise Runtime</p>
+        </div>
+        <div class="mt-2 sm:mt-0 flex items-center space-x-2">
+            <span class="inline-block w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+            <span class="text-xs text-green-400 font-semibold uppercase tracking-widest">System Online</span>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="w-full max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        
+        <!-- Status Card 1 -->
+        <div class="cyber-border rounded-xl p-5 bg-gray-900/60 backdrop-blur-md">
+            <h2 class="text-xs text-gray-400 uppercase tracking-wider mb-2">CPU Core Load</h2>
+            <div class="text-3xl font-bold text-cyan-400 glow-cyan" id="cpu-load">14.2%</div>
+            <div class="w-full bg-gray-800 h-2 rounded-full mt-4 overflow-hidden">
+                <div id="cpu-bar" class="bg-cyan-500 h-full w-[14%] transition-all duration-500"></div>
+            </div>
+        </div>
+
+        <!-- Status Card 2 -->
+        <div class="cyber-border rounded-xl p-5 bg-gray-900/60 backdrop-blur-md">
+            <h2 class="text-xs text-gray-400 uppercase tracking-wider mb-2">Active Protocols</h2>
+            <div class="text-3xl font-bold text-red-500 glow-red">07</div>
+            <p class="text-xs text-gray-400 mt-4">Security Level: <span class="text-red-400 font-bold">MAXIMUM</span></p>
+        </div>
+
+        <!-- Status Card 3 -->
+        <div class="cyber-border rounded-xl p-5 bg-gray-900/60 backdrop-blur-md">
+            <h2 class="text-xs text-gray-400 uppercase tracking-wider mb-2">Memory Allocation</h2>
+            <div class="text-3xl font-bold text-purple-400" id="mem-usage">42.8%</div>
+            <div class="w-full bg-gray-800 h-2 rounded-full mt-4 overflow-hidden">
+                <div id="mem-bar" class="bg-purple-500 h-full w-[43%] transition-all duration-500"></div>
+            </div>
+        </div>
+
+        <!-- Terminal Console -->
+        <div class="md:col-span-3 cyber-border rounded-xl p-5 terminal-bg">
+            <div class="flex justify-between items-center mb-3 border-b border-gray-800 pb-2">
+                <span class="text-xs text-red-400 font-bold">TERMINAL LOGS</span>
+                <span class="text-xs text-gray-500">root@redcore-nexus:~</span>
+            </div>
+            <div id="terminal-output" class="text-xs text-gray-300 space-y-1 h-32 overflow-y-auto mb-3 font-mono">
+                <p class="text-gray-500">[SYSTEM] Initializing RedCore Enterprise Runtime...</p>
+                <p class="text-green-400">[SUCCESS] Secure handshake established with client node.</p>
+                <p class="text-cyan-400">[READY] Type commands or click trigger below.</p>
+            </div>
+            <div class="flex gap-2">
+                <input type="text" id="terminal-input" placeholder="Ketik perintah (cth: status, clear, deploy)..." class="flex-1 bg-black/60 border border-gray-800 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-red-500">
+                <button onclick="handleCommand()" class="bg-red-600 hover:bg-red-700 text-white text-xs px-4 py-2 rounded font-bold transition">EXECUTE</button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full max-w-4xl mx-auto text-center text-xs text-gray-600 border-t border-gray-900 pt-4">
+        &copy; 2026 RedCoreGpt Runtime. All rights reserved.
+    </footer>
+
+    <script>
+        // Simulasi dinamika sistem secara real-time
+        setInterval(() => {
+            const cpu = (Math.random() * 15 + 10).toFixed(1);
+            const mem = (Math.random() * 5 + 40).toFixed(1);
+            document.getElementById('cpu-load').innerText = cpu + '%';
+            document.getElementById('cpu-bar').style.width = cpu + '%';
+            document.getElementById('mem-usage').innerText = mem + '%';
+            document.getElementById('mem-bar').style.width = mem + '%';
+        }, 3000);
+
+        // Interaksi Terminal
+        function handleCommand() {
+            const input = document.getElementById('terminal-input');
+            const output = document.getElementById('terminal-output');
+            const cmd = input.value.trim().toLowerCase();
+
+            if (!cmd) return;
+
+            // Tambah input user ke log
+            output.innerHTML += `<p class="text-white">&gt; ${input.value}</p>`;
+            
+            let response = "";
+            if (cmd === 'clear') {
+                output.innerHTML = '';
+                input.value = '';
+                return;
+            } else if (cmd === 'status') {
+                response = "All subsystems operational. Zero memory leaks detected.";
+            } else if (cmd === 'deploy') {
+                response = "Deploying production assets to edge nodes... Done.";
+            } else if (cmd === 'help') {
+                response = "Available commands: status, deploy, clear, help";
+            } else {
+                response = `Command not recognized: '${cmd}'. Type 'help' for options.`;
+            }
+
+            output.innerHTML += `<p class="text-cyan-400">${response}</p>`;
+            input.value = '';
+            output.scrollTop = output.scrollHeight;
+        }
+
+        document.getElementById('terminal-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                handleCommand();
+            }
+        });
+    </script>
+</body>
+</html>
