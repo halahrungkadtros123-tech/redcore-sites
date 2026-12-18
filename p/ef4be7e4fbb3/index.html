@@ -1,0 +1,388 @@
+<!-- file: index.html -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RedCore Studio - 3D Modeler</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #1e1e1e;
+            color: #cccccc;
+            font-size: 12px;
+        }
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+        }
+        /* Top Menu */
+        .top-menu {
+            height: 30px;
+            background-color: #2d2d2d;
+            border-bottom: 1px solid #111;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 15px;
+        }
+        .menu-item {
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 3px;
+        }
+        .menu-item:hover {
+            background-color: #3d3d3d;
+            color: #ffffff;
+        }
+        .app-title {
+            margin-left: auto;
+            font-weight: bold;
+            color: #007acc;
+        }
+        /* Toolbar */
+        .toolbar {
+            height: 40px;
+            background-color: #252526;
+            border-bottom: 1px solid #111;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 5px;
+        }
+        .tool-btn {
+            background: #333;
+            border: 1px solid #444;
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+        .tool-btn:hover {
+            background: #007acc;
+            border-color: #007acc;
+        }
+        /* Main Workspace */
+        .workspace {
+            flex: 1;
+            display: flex;
+            position: relative;
+            overflow: hidden;
+        }
+        /* Panels */
+        .panel {
+            background-color: #252526;
+            border-color: #111;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+        .panel-left {
+            width: 240px;
+            border-right: 1px solid #111;
+        }
+        .panel-right {
+            width: 260px;
+            border-left: 1px solid #111;
+        }
+        .panel-header {
+            background-color: #2d2d2d;
+            padding: 8px 10px;
+            font-weight: bold;
+            border-bottom: 1px solid #111;
+            color: #ffffff;
+        }
+        .panel-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+        }
+        .tree-item {
+            padding: 4px 6px;
+            cursor: pointer;
+            border-radius: 2px;
+        }
+        .tree-item:hover, .tree-item.active {
+            background-color: #37373d;
+            color: #fff;
+        }
+        /* Viewport */
+        .viewport-container {
+            flex: 1;
+            position: relative;
+            background-color: #1e1e1e;
+        }
+        #viewportCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+        .viewport-overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 10px;
+            border-radius: 4px;
+            pointer-events: none;
+            color: #fff;
+        }
+        /* Properties */
+        .prop-row {
+            display: flex;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+        .prop-row label {
+            width: 80px;
+            color: #858585;
+        }
+        .prop-row input, .prop-row select {
+            flex: 1;
+            background: #3c3c3c;
+            border: 1px solid #555;
+            color: #fff;
+            padding: 4px;
+            border-radius: 2px;
+        }
+        /* Bottom Status Bar */
+        .statusbar {
+            height: 22px;
+            background-color: #007acc;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            font-size: 11px;
+            justify-content: space-between;
+        }
+    </style>
+    <!-- Three.js for 3D Viewport Rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Top Menu -->
+    <div class="top-menu">
+        <div class="menu-item">File</div>
+        <div class="menu-item">Edit</div>
+        <div class="menu-item">Model</div>
+        <div class="menu-item">View</div>
+        <div class="menu-item">Plugins</div>
+        <div class="app-title">RedCore Studio / 3D Modeler</div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+        <button class="tool-btn" onclick="addPart('cube')">➕ Part (Cube)</button>
+        <button class="tool-btn" onclick="addPart('sphere')">🌐 Sphere</button>
+        <button class="tool-btn" onclick="addPart('cylinder')">🔋 Cylinder</button>
+        <button class="tool-btn" onclick="deleteSelected()" style="background: #a22;">🗑️ Delete</button>
+        <span style="border-left: 1px solid #444; height: 20px; margin: 0 5px;"></span>
+        <button class="tool-btn" onclick="resetCamera()">🎥 Reset Cam</button>
+    </div>
+
+    <!-- Workspace -->
+    <div class="workspace">
+        <!-- Left Panel: Explorer / Outliner -->
+        <div class="panel panel-left">
+            <div class="panel-header">Explorer</div>
+            <div class="panel-content" id="explorerList">
+                <div class="tree-item active" onclick="selectObject('Workspace')">📁 Workspace</div>
+            </div>
+        </div>
+
+        <!-- Center Viewport -->
+        <div class="viewport-container">
+            <div class="viewport-overlay">Kamera: Tahan Klik Kiri + Geser untuk Putar | Scroll untuk Zoom</div>
+            <canvas id="viewportCanvas"></canvas>
+        </div>
+
+        <!-- Right Panel: Properties -->
+        <div class="panel panel-right">
+            <div class="panel-header">Properties</div>
+            <div class="panel-content" id="propertiesContent">
+                <div class="prop-row"><label>Name</label><input type="text" id="propName" value="Part"></div>
+                <div class="prop-row"><label>Color</label><input type="color" id="propColor" value="#ff0000" onchange="updateColor(this.value)"></div>
+                <hr style="border: 0; border-top: 1px solid #333; margin: 10px 0;">
+                <div style="color: #858585; font-style: italic;">Pilih objek di viewport untuk mengubah posisi atau ukuran.</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Bar -->
+    <div class="statusbar">
+        <span id="statusText">Ready</span>
+        <span>RedCore Engine v1.0</span>
+    </div>
+</div>
+
+<script>
+    // Inisialisasi Three.js Scene
+    const canvas = document.getElementById('viewportCanvas');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x1e1e1e);
+
+    const camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
+    camera.position.set(10, 10, 10);
+    camera.lookAt(0, 0, 0);
+
+    const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+
+    // Grid & Cahaya
+    const gridHelper = new THREE.GridHelper(50, 50, 0x444444, 0x222222);
+    gridHelper.position.y = -0.01;
+    scene.add(gridHelper);
+
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+    scene.add(ambientLight);
+
+    const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    directionalLight.position.set(10, 20, 15);
+    scene.add(directionalLight);
+
+    // Objek list
+    let objects = [];
+    let selectedObject = null;
+    let objectCount = 0;
+
+    // Tambah objek default pertama (Roblox Baseplate / Spawn)
+    function addPart(type) {
+        objectCount++;
+        let geometry, material, mesh;
+        let name = type.charAt(0).toUpperCase() + type.slice(1) + " " + objectCount;
+
+        if (type === 'cube') {
+            geometry = new THREE.BoxGeometry(2, 2, 2);
+        } else if (type === 'sphere') {
+            geometry = new THREE.SphereGeometry(1.2, 32, 32);
+        } else if (type === 'cylinder') {
+            geometry = new THREE.CylinderGeometry(1, 1, 2, 32);
+        }
+
+        material = new THREE.MeshStandardMaterial({ color: Math.random() * 0xffffff });
+        mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(0, 1, 0);
+        mesh.userData = { id: objectCount, name: name };
+
+        scene.add(mesh);
+        objects.push(mesh);
+        selectMesh(mesh);
+        updateExplorer();
+        setStatus("Ditambahkan: " + name);
+    }
+
+    // Buat satu kubus awal otomatis
+    addPart('cube');
+
+    function updateExplorer() {
+        const list = document.getElementById('explorerList');
+        list.innerHTML = `<div class="tree-item" onclick="selectObject('Workspace')">📁 Workspace</div>`;
+        objects.forEach(obj => {
+            let activeClass = (selectedObject === obj) ? ' active' : '';
+            list.innerHTML += `<div class="tree-item${activeClass}" onclick="selectObjectById(${obj.userData.id})">📦 ${obj.userData.name}</div>`;
+        });
+    }
+
+    function selectObjectById(id) {
+        let obj = objects.find(o => o.userData.id === id);
+        if (obj) selectMesh(obj);
+    }
+
+    function selectMesh(mesh) {
+        selectedObject = mesh;
+        if (mesh) {
+            document.getElementById('propName').value = mesh.userData.name;
+            document.getElementById('propColor').hsv = '#' + mesh.material.color.getHexString();
+        }
+        updateExplorer();
+    }
+
+    function updateColor(hex) {
+        if (selectedObject) {
+            selectedObject.material.color.set(hex);
+        }
+    }
+
+    function deleteSelected() {
+        if (selectedObject) {
+            scene.remove(selectedObject);
+            objects = objects.filter(o => o !== selectedObject);
+            selectedObject = null;
+            updateExplorer();
+            setStatus("Objek dihapus.");
+        }
+    }
+
+    function resetCamera() {
+        camera.position.set(10, 10, 10);
+        camera.lookAt(0, 0, 0);
+        setStatus("Kamera direset.");
+    }
+
+    function setStatus(text) {
+        document.getElementById('statusText').innerText = text;
+    }
+
+    // Interaksi Mouse untuk Putar Kamera (Orbit sederhana)
+    let isDragging = false;
+    let previousMousePosition = { x: 0, y: 0 };
+
+    canvas.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+    });
+
+    canvas.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        let deltaX = e.clientX - previousMousePosition.x;
+        let deltaY = e.clientY - previousMousePosition.y;
+
+        let radius = Math.sqrt(camera.position.x**2 + camera.position.z**2);
+        let theta = Math.atan2(camera.position.x, camera.position.z);
+        theta -= deltaX * 0.005;
+        camera.position.x = radius * Math.sin(theta);
+        camera.position.z = radius * Math.cos(theta);
+        camera.position.y += deltaY * 0.05;
+        camera.lookAt(0, 0, 0);
+
+        previousMousePosition = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+
+    canvas.addEventListener('wheel', (e) => {
+        camera.position.multiplyScalar(e.deltaY > 0 ? 1.1 : 0.9);
+    });
+
+    // Resize Handler
+    window.addEventListener('resize', () => {
+        camera.aspect = canvas.clientWidth / canvas.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    });
+
+    // Render Loop
+    function animate() {
+        requestAnimationFrame(animate);
+        renderer.render(scene, camera);
+    }
+    animate();
+</script>
+
+</body>
+</html>
