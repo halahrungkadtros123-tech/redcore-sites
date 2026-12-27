@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>workerPool.ts</title><pre style="white-space:pre-wrap;word-break:break-word">// file: workerPool.ts
+import { EventEmitter } from 'events';
+
+interface Task {
+  id: string;
+  payload: any;
+  retries: number;
+}
+
+export interface WorkerPoolOptions {
+  maxWorkers: number;
+  maxQueueSize?: number;
+}
+
+export class WorkerPool extends EventEmitter {
+  private activeWorkers = 0;
+  private maxWorkers: number;
+  private maxQueueSize: number;
+  private queue: Task[] = [];
+
+  constructor(options: WorkerPoolOptions) {
+    super();
+    this.maxWorkers = options.maxWorkers;
+    this.maxQueueSize = options.maxQueueSize ?? Infinity;
+  }
+
+  public enqueue(task: Task): boolean {
+    if (this.queue.length &gt;= this.maxQueueSize) {
+      this.emit('queueFull', task);
+      return false;
+    }
+
+    this.queue.push(task);
+    this.processNext();
+    return true;
+  }
+
+  private processNext(): void {
+    // Mengisi semua slot worker yang tersedia dalam satu iterasi sinkron
+    while (this.activeWorkers &lt; this.maxWorkers &amp;&amp; this.queue.length &gt; 0) {
+      const task = this.queue.shift()!;
+      this.activeWorkers++;
+
+      this.executeTask(task)
+        .catch((error) =&gt; {
+          this.handleError(task, error);
+        })
+        .finally(() =&gt; {
+          this.activeWorkers--;
+          // Panggil langsung secara sinkron untuk mengisi slot yang kosong
+          this.processNext();
+        });
+    }
+  }
+
+  private async executeTask(task: Task): Promise&lt;void&gt; {
+    return new Promise((resolve, reject) =&gt; {
+      setTimeout(() =&gt; {
+        if (Math.random() &lt; 0.2) {
+          reject(new Error(`Task ${task.id} Failed`));
+        } else {
+          resolve();
+        }
+      }, 50);
+    });
+  }
+
+  private handleError(task: Task, error: any) {
+    if (task.retries &gt; 0) {
+      task.retries--;
+      // Kembalikan ke depan antrean agar segera diproses kembali
+      this.queue.unshift(task);
+    } else {
+      this.emit('taskError', { taskId: task.id, error });
+    }
+  }
+
+  public getStats() {
+    return {
+      activeWorkers: this.activeWorkers,
+      queueLength: this.queue.length,
+    };
+  }
+}</pre>
