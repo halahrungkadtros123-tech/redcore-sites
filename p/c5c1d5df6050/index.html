@@ -1,0 +1,383 @@
+<!-- file: black_hole_game.html -->
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Black Hole Realistic Simulation & Game</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #020205;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #fff;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            pointer-events: none;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+            z-index: 10;
+        }
+        h1 {
+            font-size: 1.5rem;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+            color: #ff9933;
+            text-transform: uppercase;
+        }
+        .stat {
+            font-size: 1rem;
+            color: #ccc;
+            margin-bottom: 3px;
+        }
+        #instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(10, 10, 20, 0.7);
+            border: 1px solid rgba(255, 153, 51, 0.3);
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            text-align: center;
+            pointer-events: none;
+            backdrop-filter: blur(5px);
+            z-index: 10;
+        }
+        #gameover {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(5, 5, 10, 0.9);
+            border: 2px solid #ff4444;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            display: none;
+            z-index: 20;
+            backdrop-filter: blur(10px);
+        }
+        #gameover h2 {
+            color: #ff4444;
+            margin-bottom: 15px;
+            font-size: 2rem;
+        }
+        #gameover button {
+            background: #ff9933;
+            color: #000;
+            border: none;
+            padding: 10px 25px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.2s;
+        }
+        #gameover button:hover {
+            background: #ffbb66;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="ui">
+        <h1>Singularity Core</h1>
+        <div class="stat">Massa Black Hole: <span id="massVal">1.0</span> M☉</div>
+        <div class="stat">Materi Diserap: <span id="scoreVal">0</span></div>
+    </div>
+
+    <div id="instructions">
+        Gunakan <b>Mouse / Sentuhan</b> untuk mengarahkan Black Hole. Telan asteroid, bintang, dan planet untuk bertumbuh!
+    </div>
+
+    <div id="gameover">
+        <h2>Runtuh Gravitasi</h2>
+        <p>Black Hole Anda menjadi terlalu besar atau tidak stabil.</p>
+        <p>Skor Akhir: <span id="finalScore">0</span></p>
+        <button onclick="resetGame()">Mulai Ulang</button>
+    </div>
+
+    <canvas id="spaceCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('spaceCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width, height, dpr;
+        function resize() {
+            dpr = window.devicePixelRatio || 1;
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.scale(dpr, dpr);
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // Mouse / Touch Position
+        let mouse = { x: width / 2, y: height / 2, active: false };
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            mouse.active = true;
+        });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                mouse.x = e.touches[0].clientX;
+                mouse.y = e.touches[0].clientY;
+                mouse.active = true;
+            }
+        }, { passive: true });
+
+        // Game Variables
+        let score = 0;
+        let isGameOver = false;
+
+        class BlackHole {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radius = 25;
+                this.mass = 1.0;
+                this.vx = 0;
+                this.vy = 0;
+            }
+
+            update() {
+                // Smooth follow mouse
+                let dx = mouse.x - this.x;
+                let dy = mouse.y - this.y;
+                
+                this.vx += dx * 0.05;
+                this.vy += dy * 0.05;
+                
+                this.vx *= 0.85; // Damping
+                this.vy *= 0.85;
+
+                this.x += this.vx * 0.1;
+                this.y += this.vy * 0.1;
+
+                // Keep inside screen bounds
+                this.x = Math.max(this.radius, Math.min(width - this.radius, this.x));
+                this.y = Math.max(this.radius, Math.min(height - this.radius, this.y));
+            }
+
+            draw() {
+                // 1. Accretion Disk Glow (Outer Plasma)
+                let gradient = ctx.createRadialGradient(this.x, this.y, this.radius * 0.8, this.x, this.y, this.radius * 3.5);
+                gradient.addColorStop(0, 'rgba(0, 0, 0, 1)');
+                gradient.addColorStop(0.3, 'rgba(255, 100, 20, 0.8)');
+                gradient.addColorStop(0.6, 'rgba(255, 200, 50, 0.4)');
+                gradient.addColorStop(1, 'rgba(0, 150, 255, 0)');
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius * 3.5, 0, Math.PI * 2);
+                ctx.fillStyle = gradient;
+                ctx.fill();
+
+                // 2. Photon Sphere (Bright ring)
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius * 1.15, 0, Math.PI * 2);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // 3. Event Horizon (Pure Black Center)
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = '#000000';
+                ctx.fill();
+                ctx.strokeStyle = '#222';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class CelestialBody {
+            constructor() {
+                this.respawn();
+            }
+
+            respawn() {
+                // Spawn outside screen
+                if (Math.random() < 0.5) {
+                    this.x = Math.random() < 0.5 ? -50 : width + 50;
+                    this.y = Math.random() * height;
+                } else {
+                    this.x = Math.random() * width;
+                    this.y = Math.random() < 0.5 ? -50 : height + 50;
+                }
+
+                // Random velocity toward center area
+                let angle = Math.atan2(height / 2 - this.y, width / 2 - this.x) + (Math.random() - 0.5) * 1.5;
+                let speed = Math.random() * 2 + 1;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+
+                this.type = Math.random();
+                if (this.type < 0.6) {
+                    // Asteroid / Debris
+                    this.radius = Math.random() * 4 + 2;
+                    this.color = '#888';
+                    this.value = 1;
+                } else if (this.type < 0.9) {
+                    // Star / Gas cloud
+                    this.radius = Math.random() * 6 + 4;
+                    this.color = Math.random() < 0.5 ? '#ffcc00' : '#ff5533';
+                    this.value = 3;
+                } else {
+                    // Planet
+                    this.radius = Math.random() * 10 + 8;
+                    this.color = '#3388ff';
+                    this.value = 10;
+                }
+            }
+
+            update(bh) {
+                // Gravitational Pull from Black Hole
+                let dx = bh.x - this.x;
+                let dy = bh.y - this.y;
+                let distSq = dx * dx + dy * dy;
+                let dist = Math.sqrt(distSq);
+
+                let force = (bh.mass * 500) / (distSq + 1000);
+                if (dist < 300) {
+                    this.vx += (dx / dist) * force * 0.2;
+                    this.vy += (dy / dist) * force * 0.2;
+                }
+
+                this.vx *= 0.98;
+                this.vy *= 0.98;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Collision with Black Hole
+                if (dist < bh.radius + this.radius) {
+                    bh.mass += this.value * 0.05;
+                    bh.radius += this.value * 0.15;
+                    score += this.value;
+                    this.respawn();
+                }
+
+                // Reset if too far off screen
+                if (this.x < -200 || this.x > width + 200 || this.y < -200 || this.y > height + 200) {
+                    this.respawn();
+                }
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.shadowBlur = 0; // Reset
+            }
+        }
+
+        class BackgroundStar {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 1.5;
+                this.alpha = Math.random();
+                this.twinkleSpeed = Math.random() * 0.02 + 0.005;
+            }
+
+            draw(bh) {
+                this.alpha += this.twinkleSpeed;
+                if (this.alpha > 1 || this.alpha < 0.2) this.twinkleSpeed *= -1;
+
+                // Gravitational Lensing Distortion Effect on Background Stars
+                let dx = this.x - bh.x;
+                let dy = this.y - bh.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                let drawX = this.x;
+                let drawY = this.y;
+
+                if (dist < bh.radius * 4 && dist > bh.radius) {
+                    let factor = (bh.radius * 4) / dist;
+                    drawX = bh.x + dx * (1 + factor * 0.05);
+                    drawY = bh.y + dy * (1 + factor * 0.05);
+                }
+
+                ctx.fillStyle = `rgba(255, 255, 255, ${this.alpha})`;
+                ctx.fillRect(drawX, drawY, this.size, this.size);
+            }
+        }
+
+        // Initialization
+        let blackHole = new BlackHole(width / 2, height / 2);
+        let bodies = [];
+        for (let i = 0; i < 40; i++) bodies.push(new CelestialBody());
+
+        let stars = [];
+        for (let i = 0; i < 150; i++) stars.push(new BackgroundStar());
+
+        // Game Loop
+        function animate() {
+            if (isGameOver) return;
+
+            ctx.fillStyle = 'rgba(2, 2, 5, 0.3)'; // Motion blur trail effect
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw Stars with lensing
+            stars.forEach(star => star.draw(blackHole));
+
+            // Update & Draw Bodies
+            bodies.forEach(body => {
+                body.update(blackHole);
+                body.draw();
+            });
+
+            // Update & Draw Black Hole
+            blackHole.update();
+            blackHole.draw();
+
+            // Update UI
+            document.getElementById('massVal').innerText = blackHole.mass.toFixed(1);
+            document.getElementById('scoreVal').innerText = score;
+
+            requestAnimationFrame(animate);
+        }
+
+        function resetGame() {
+            score = 0;
+            blackHole = new BlackHole(width / 2, height / 2);
+            bodies = [];
+            for (let i = 0; i < 40; i++) bodies.push(new CelestialBody());
+            document.getElementById('gameover').style.display = 'none';
+            isGameOver = false;
+            animate();
+        }
+
+        animate();
+    </script>
+</body>
+</html>
